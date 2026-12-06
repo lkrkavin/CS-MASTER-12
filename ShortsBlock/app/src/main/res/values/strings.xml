@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">ShortsBlock</string>
+    <string name="accessibility_description">Detects visible YouTube Shorts surfaces only while ShortsBlock is switched on.</string>
+</resources>
