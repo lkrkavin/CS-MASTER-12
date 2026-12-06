@@ -53,19 +53,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams tp = matchWrap();
         tp.topMargin = dp(48);
         root.addView(toggle, tp);
-        toggle.setOnCheckedChangeListener((button, checked) -> {
-            if (checked && !ShortsAccessibilityService.isEnabled(this)) {
-                getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, false).apply();
-                toggle.setOnCheckedChangeListener(null);
-                toggle.setChecked(false);
-                toggle.setOnCheckedChangeListener((b, value) -> onToggle(value));
-                Toast.makeText(this, "Enable ShortsBlock in Accessibility settings, then switch it on.", Toast.LENGTH_LONG).show();
-                startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
-                refreshState();
-            } else {
-                onToggle(checked);
-            }
-        });
+        toggle.setOnCheckedChangeListener((button, checked) -> handleToggle(checked));
 
         status = new TextView(this);
         status.setTextColor(0xFFB8C0D4);
@@ -86,7 +74,14 @@ public class MainActivity extends Activity {
         setContentView(root);
     }
 
-    private void onToggle(boolean enabled) {
+    private void handleToggle(boolean enabled) {
+        if (enabled && !ShortsAccessibilityService.isEnabled(this)) {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, false).apply();
+            refreshState();
+            Toast.makeText(this, "Enable ShortsBlock in Accessibility settings, then return and switch it on.", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            return;
+        }
         getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, enabled).apply();
         refreshState();
     }
@@ -97,7 +92,7 @@ public class MainActivity extends Activity {
         if (toggle != null) {
             toggle.setOnCheckedChangeListener(null);
             toggle.setChecked(enabled && ready);
-            toggle.setOnCheckedChangeListener((button, checked) -> onToggle(checked));
+            toggle.setOnCheckedChangeListener((button, checked) -> handleToggle(checked));
         }
         if (status != null) status.setText(enabled && ready
                 ? "ACTIVE — Shorts blocking is ON"
