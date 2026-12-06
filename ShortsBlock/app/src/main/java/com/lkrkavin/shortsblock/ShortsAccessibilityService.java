@@ -31,7 +31,7 @@ public class ShortsAccessibilityService extends AccessibilityService {
         AccessibilityNodeInfo root = getRootInActiveWindow();
         if (root == null) return;
         boolean detected;
-        try { detected = containsShortsMarker(root, 0); }
+        try { detected = containsShortsSurface(root, 0); }
         finally { root.recycle(); }
         long now = android.os.SystemClock.uptimeMillis();
         if (detected && now - lastBlockAction > 900) {
@@ -40,24 +40,38 @@ public class ShortsAccessibilityService extends AccessibilityService {
         }
     }
 
-    private boolean containsShortsMarker(AccessibilityNodeInfo node, int depth) {
+    private boolean containsShortsSurface(AccessibilityNodeInfo node, int depth) {
         if (node == null || depth > 18) return false;
-        if (isShortsMarker(node.getText()) || isShortsMarker(node.getContentDescription())) return true;
+        CharSequence text = node.getText();
+        CharSequence description = node.getContentDescription();
+        if (isShortsUrl(text) || isShortsUrl(description)) return true;
+
+        boolean shortsLabel = isShortsLabel(text) || isShortsLabel(description);
+        String viewId = node.getViewIdResourceName();
+        boolean shortsView = viewId != null &&
+                (viewId.toLowerCase(java.util.Locale.ROOT).contains("shorts")
+                || viewId.toLowerCase(java.util.Locale.ROOT).contains("reel_watch"));
+        if (shortsLabel && (node.isSelected() || shortsView)) return true;
+
         for (int i = 0; i < node.getChildCount(); i++) {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child == null) continue;
-            try { if (containsShortsMarker(child, depth + 1)) return true; }
+            try { if (containsShortsSurface(child, depth + 1)) return true; }
             finally { child.recycle(); }
         }
         return false;
     }
 
-    private boolean isShortsMarker(CharSequence value) {
+    private boolean isShortsLabel(CharSequence value) {
         if (value == null) return false;
         String text = value.toString().trim().toLowerCase(java.util.Locale.ROOT);
-        return text.equals("shorts") || text.equals("shorts tab")
-                || text.contains("youtube.com/shorts/")
-                || text.contains("youtube.com/shorts?");
+        return text.equals("shorts") || text.equals("shorts tab");
+    }
+
+    private boolean isShortsUrl(CharSequence value) {
+        if (value == null) return false;
+        String text = value.toString().toLowerCase(java.util.Locale.ROOT);
+        return text.contains("youtube.com/shorts/") || text.contains("youtube.com/shorts?");
     }
 
     @Override public void onInterrupt() {
